@@ -152,7 +152,7 @@ should start.
 
 ## Release Process
 
-Releases are automated end to end by GitHub Actions. Do not bump the version in
+GitHub Actions prepares and publishes releases. Do not bump the version in
 `pyproject.toml`/`uv.lock` by hand, create `release/*` branches or `v*` tags, or
 publish to PyPI manually — the workflows own all of that.
 
@@ -161,25 +161,29 @@ The version in `pyproject.toml` on `main` is the one that was last released, so
 
 To cut a release:
 
-1. Dispatch the `prepare release` workflow on `main`:
+1. Merge the release notes into `main` under `## Unreleased` at the top of
+   `CHANGELOG.md`. Summarize what changed for users and follow the style of
+   earlier entries. Preparation stops if this section is missing or empty.
+
+2. Dispatch the `prepare release` workflow on `main`:
 
    ```bash
    gh workflow run prepare-release.yml                   # bump the minor version
    gh workflow run prepare-release.yml -f version=X.Y.Z  # or an explicit version
    ```
 
-2. Wait for it to finish. It bumps the version, has Claude draft the
-   `CHANGELOG.md` entry, pushes a `release/vX.Y.Z` branch, opens the release
+3. Wait for it to finish. It bumps the version, renames `## Unreleased` to
+   `## X.Y.Z`, pushes a `release/vX.Y.Z` branch, opens the release
    pull request, and dispatches CI onto that branch:
 
    ```bash
    gh run watch "$(gh run list --workflow=prepare-release.yml --limit 1 --json databaseId -q '.[0].databaseId')"
    ```
 
-3. Review the generated changelog entry in the pull request and edit it if
+4. Review the changelog entry in the pull request and edit it if
    needed, then merge.
 
-4. Merging a `release/*` pull request into `main` triggers `publish release`,
+5. Merging a `release/*` pull request into `main` triggers `publish release`,
    which tags the merge commit, builds, attests provenance, creates the GitHub
    release, and publishes to PyPI. No further action is needed.
 
